@@ -7,6 +7,7 @@ import {
   conversationPrefix,
   lastUserText,
   parseConversationId,
+  parseKnowledge,
   parseLocale,
   parseMessages,
   parseRole,
@@ -72,8 +73,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     return;
   }
 
-  const settings = await loadSiteSettingsRow();
-  const system = buildSystemPrompt(settings?.promptInformationAgent ?? '', locale, role, ordersEnabled);
+  // The Portal sends its FAQ as the knowledge; the Information agent prompt is only a fallback.
+  const portalFaq = parseKnowledge(body.knowledge);
+  const settings = portalFaq ? null : await loadSiteSettingsRow();
+  const system = buildSystemPrompt(settings?.promptInformationAgent ?? '', locale, role, ordersEnabled, portalFaq);
 
   try {
     const result = await runPortalChat({ system, messages, ordersEnabled, userKey });
