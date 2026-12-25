@@ -91,6 +91,17 @@ Chat still works **without** `DATABASE_URL` using `OPENAI_API_KEY` and built-in 
 
 `/api/chat` sends `Access-Control-Allow-Origin: *`, allows `POST` and `OPTIONS`, `Content-Type`, and `Access-Control-Max-Age: 86400` for preflight caching. Tighten this in production if you need an origin allowlist.
 
+## Order Portal AI assistant (`POST /api/portal-chat`)
+
+The BrightArk Order Portal calls this endpoint server-to-server; browsers never reach it. It runs on **Claude** (Anthropic Messages API, `lib/portal/portalAssistant.ts`), not the OpenAI workflow used by the Shopify widget.
+
+- **Auth:** `Authorization: Bearer $PORTAL_ASSISTANT_SECRET` (shared with the Portal). Anything else gets 401.
+- **Body:** `{ userKey, role, locale (en|id|vi|es), conversationId, ordersEnabled, messages }`. `userKey` is an opaque HMAC of the Portal account; no names or emails are sent.
+- **Knowledge:** the Information agent prompt (Admin → Prompts, or `lib/prompts/informationAgent.ts`).
+- **Order tools:** `list_my_orders` and `get_order` are declared here but run in the Portal. A `tool_calls` response returns the assistant content; the Portal runs the tools on the user's own orders and calls again with the results.
+- **Storage and limits:** final turns are stored as dialogues under `portal_<userKey>_…`; 10 questions a minute and 100 a day per account.
+- **Env:** `ANTHROPIC_API_KEY`, `PORTAL_ASSISTANT_SECRET`, optional `PORTAL_ASSISTANT_MODEL` (default `claude-haiku-5-5`) and `PORTAL_ASSISTANT_EFFORT` (default `low`).
+
 ## Shopify: widget installation
 
 1. Copy `public/chat-widget.js` into your theme’s **`assets`** folder as `chat-widget.js`, **or** upload it under **Admin → Content → Files** and use the hosted file URL in the script `src` (see below).

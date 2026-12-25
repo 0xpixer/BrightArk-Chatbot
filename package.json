@@ -15,6 +15,7 @@
     "seed": "node prisma/seed.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@openai/agents": "latest",
     "@openai/guardrails": "latest",
     "@prisma/client": "^6.19.0",
